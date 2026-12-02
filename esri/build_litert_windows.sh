@@ -20,21 +20,26 @@ curl --output litert-2.3.0.zip https://runtime-zip.esri.com/userContent/apps-arc
 unzip litert-2.3.0.zip && rm litert-2.3.0.zip
 rm 2.3.0/arm64/bin/* 2.3.0/arm64/lib/* 2.3.0/x64/bin/* 2.3.0/x64/lib/*
 curl https://storage.googleapis.com/litert/binaries/2.3.0/windows_x86_64/libLiteRt.dll --output 2.3.0/x64/lib/libLiteRt.dll
-echo '"C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Auxiliary/Build/vcvarsall.bat" x64 && ^' > 'tmp.bat'
-echo 'dumpbin /EXPORTS 2.3.0/x64/lib/libLiteRt.dll > 2.3.0/x64/lib/libLiteRt.exports && ^' >> 'tmp.bat'
-echo 'lib /def:2.3.0/x64/lib/libLiteRt.exports /out:2.3.0/x64/lib/libLiteRt.lib /machine:x64 && ^' >> 'tmp.bat'
-echo 'rm 2.3.0/x64/lib/libLiteRt.exports' >> 'tmp.bat'
-./tmp.bat
-
 # Windows arm binaries didn't exist for 2.3.0 so just copy 2.4.0
 curl https://storage.googleapis.com/litert/binaries/2.4.0/windows_arm64/libLiteRt.dll --output 2.3.0/arm64/lib/libLiteRt.dll
+
+# For unknown reasons, the lib files is not produced by the prebuilt binaries, so manually generate them using dumpbin
+# and lib by creating an exports file, parsing that to create a def file and then generating the lib
 echo '"C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Auxiliary/Build/vcvarsall.bat" x64 && ^' > 'tmp.bat'
-echo 'dumpbin /EXPORTS 2.3.0/arm64/lib/libLiteRt.dll > 2.3.0/arm64/lib/libLiteRt.exports && ^' >> 'tmp.bat'
-echo 'lib /def:2.3.0/arm64/lib/libLiteRt.exports /out:2.3.0/arm64/lib/libLiteRt.lib /machine:arm64 && ^' >> 'tmp.bat'
-echo 'rm 2.3.0/arm64/lib/libLiteRt.exports' >> 'tmp.bat'
+echo 'dumpbin /EXPORTS 2.3.0/arm64/lib/libLiteRt.dll > arm64.exports && ^' >> 'tmp.bat'
+echo 'dumpbin /EXPORTS 2.3.0/x64/lib/libLiteRt.dll > x64.exports && ^' >> 'tmp.bat'
 ./tmp.bat
 
-rm tmp.bat
+echo "EXPORTS" > exports.def
+tail -n +17 arm64.exports | awk '{ $1=""; $2=""; $3=""; print $0 }' | sed -r 's/\s*(.*?)\s*$/\1/' | sed '/^$/d' > arm64.def
+tail -n +17 x64.exports | awk '{ $1=""; $2=""; $3=""; print $0 }' | sed -r 's/\s*(.*?)\s*$/\1/' | sed '/^$/d' > x64.def
+
+echo '"C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Auxiliary/Build/vcvarsall.bat" x64 && ^' > 'tmp.bat'
+echo 'lib /def:arm64.def /out:2.3.0/arm64/lib/libLiteRt.lib /machine:arm64 && ^' >> 'tmp.bat'
+echo 'lib /def:x64.def /out:2.3.0/x64/lib/libLiteRt.lib /machine:x64 && ^' >> 'tmp.bat'
+./tmp.bat
+
+rm tmp.bat *.exports *.def
 cd ..
 
 # cmake -S ../litert -B build_arm64 \
