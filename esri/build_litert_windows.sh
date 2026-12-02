@@ -27,16 +27,17 @@ curl https://storage.googleapis.com/litert/binaries/2.4.0/windows_arm64/libLiteR
 # and lib by creating an exports file, parsing that to create a def file and then generating the lib
 echo '"C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Auxiliary/Build/vcvarsall.bat" x64 && ^' > 'tmp.bat'
 echo 'dumpbin /EXPORTS 2.3.0/arm64/lib/libLiteRt.dll > arm64.exports && ^' >> 'tmp.bat'
-echo 'dumpbin /EXPORTS 2.3.0/x64/lib/libLiteRt.dll > x64.exports && ^' >> 'tmp.bat'
+echo 'dumpbin /EXPORTS 2.3.0/x64/lib/libLiteRt.dll > x64.exports' >> 'tmp.bat'
 ./tmp.bat
 
-echo "EXPORTS" > exports.def
-tail -n +17 arm64.exports | awk '{ $1=""; $2=""; $3=""; print $0 }' | sed -r 's/\s*(.*?)\s*$/\1/' | sed '/^$/d' > arm64.def
-tail -n +17 x64.exports | awk '{ $1=""; $2=""; $3=""; print $0 }' | sed -r 's/\s*(.*?)\s*$/\1/' | sed '/^$/d' > x64.def
+echo -e "LIBRARY libLiteRt.dll\nEXPORTS" > arm64.def
+tail -n +19 arm64.exports | awk '{ $1=""; $2=""; $3=""; print $0 }' | sed -r 's/\s*(.*?)\s*$/\1/' | sed '/^$/d' >> arm64.def
+echo -e "LIBRARY libLiteRt.dll\nEXPORTS" > x64.def
+tail -n +19 x64.exports | awk '{ $1=""; $2=""; $3=""; print $0 }' | sed -r 's/\s*(.*?)\s*$/\1/' | sed '/^$/d' >> x64.def
 
 echo '"C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Auxiliary/Build/vcvarsall.bat" x64 && ^' > 'tmp.bat'
 echo 'lib /def:arm64.def /out:2.3.0/arm64/lib/libLiteRt.lib /machine:arm64 && ^' >> 'tmp.bat'
-echo 'lib /def:x64.def /out:2.3.0/x64/lib/libLiteRt.lib /machine:x64 && ^' >> 'tmp.bat'
+echo 'lib /def:x64.def /out:2.3.0/x64/lib/libLiteRt.lib /machine:x64' >> 'tmp.bat'
 ./tmp.bat
 
 rm tmp.bat *.exports *.def
