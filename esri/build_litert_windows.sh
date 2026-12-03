@@ -24,7 +24,8 @@ curl https://storage.googleapis.com/litert/binaries/2.3.0/windows_x86_64/libLite
 curl https://storage.googleapis.com/litert/binaries/2.4.0/windows_arm64/libLiteRt.dll --output 2.3.0/arm64/lib/libLiteRt.dll
 
 # For unknown reasons, the lib files is not produced by the prebuilt binaries, so manually generate them using dumpbin
-# and lib by creating an exports file, parsing that to create a def file and then generating the lib
+# and lib by creating an exports file, parsing that to create a def file and then generating the lib. Inspired by
+# https://gist.github.com/ksophocleous/38bc2e77c313cf2e9a10cc33b9b85d6c
 echo '"C:/Program Files/Microsoft Visual Studio/18/Professional/VC/Auxiliary/Build/vcvarsall.bat" x64 && ^' > 'tmp.bat'
 echo 'dumpbin /EXPORTS 2.3.0/arm64/lib/libLiteRt.dll > arm64.exports && ^' >> 'tmp.bat'
 echo 'dumpbin /EXPORTS 2.3.0/x64/lib/libLiteRt.dll > x64.exports' >> 'tmp.bat'
